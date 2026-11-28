@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的数学笔记</title>
+<meta name="description" content="我的数学笔记：知识点梳理与交互演示，含动画交互、视频课、精学手册，按知识点归类。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f2937'/%3E%3Ctext x='16' y='22.5' font-size='16' fill='%23fdfcf9' text-anchor='middle' font-family='sans-serif'%3E%E6%95%B0%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./assets/css/site.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-row">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">数</div>
+      <div>
+        <h1>我的数学笔记</h1>
+        <p class="sub">知识点梳理与交互演示</p>
+      </div>
+    </div>
+    <div class="stat">
+      <div><b id="statTotal">0</b>篇内容</div>
+      <div><b id="statTopic">0</b>个知识点</div>
+    </div>
+  </div>
+</header>
+
+<nav class="filters" aria-label="内容筛选">
+  <div class="wrap">
+    <div class="group" id="typeRow">
+      <span class="label">类型</span>
+    </div>
+    <div class="group" id="topicRow">
+      <span class="label">知识点</span>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="meta">
+    <span id="countText"></span>
+    <span>点击标题进入内容页</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer class="wrap">
+  <span>我的数学笔记 · 个人学习整理</span>
+  <span class="ver">v0.2.0 · 2026-11-28</span>
+</footer>
+
+<noscript>
+  <div class="wrap" style="padding:40px 0;color:#6b7280">
+    目录由脚本渲染，请启用 JavaScript 后刷新。
+  </div>
+</noscript>
+
+<script>
+/* 新增内容只需往 PAGES 里加一条，首页会自动出现卡片和分类计数。 */
+var TYPES = {
+  animation: '动画交互',
+  video: '视频课',
+  handbook: '精学手册'
+};
+
+var TOPICS = {
+  circle: '圆',
+  percent: '百分数'
+};
+
+var PAGES = [
+  {
+    title: '圆绕正方形滚一周，扫过多少面积',
+    file: './pages/circle-rolling-square.html',
+    type: 'animation',
+    topics: ['circle'],
+    desc: '沿正方形边界滚动的圆，把「扫过区域」拆成四条边上的矩形与四个角上的扇形，动画演示面积如何拼成一个整体。',
+    tags: ['圆的面积', '扇形', '轨迹'],
+    order: 1
+  },
+  {
+    title: '利息公式：从一笔定期存款看懂三个因数',
+    file: './pages/interest-formula.html',
+    type: 'animation',
+    topics: ['percent'],
+    desc: '把本金、利率、存期三个因数拆开做变量控制，逐步呈现「利息 = 本金 × 利率 × 存期」的成立条件与易错点。',
+    tags: ['利率', '利息', '百分数应用'],
+    order: 2
+  },
+  {
+    title: '利息公式 · 视频课',
+    file: './pages/interest-formula-video.html',
+    type: 'video',
+    topics: ['percent'],
+    desc: '配套视频讲解：从一笔定期存款入手，看懂本金、利率、存期三个因数如何决定利息。',
+    tags: ['利率', '利息', '视频课'],
+    order: 3
+  },
+  {
+    title: '百分数：先找单位「1」· 六年级上册第五单元精学',
+    file: './pages/percent-unit5.html',
+    type: 'handbook',
+    topics: ['percent'],
+    desc: '人教版六年级上册第五单元百分数精学手册：意义与读写、折扣、税率与利率、达标线与达标率，配概念图、互动练习与单元自测。',
+    tags: ['百分数', '单位1', '单元精学'],
+    order: 4
+  }
+];
+
+var state = { type: 'all', topic: 'all' };
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function countBy(key) {
+  var m = {};
+  PAGES.forEach(function (p) {
+    if (key === 'type') {
+      m[p.type] = (m[p.type] || 0) + 1;
+    } else {
+      (p.topics || []).forEach(function (t) { m[t] = (m[t] || 0) + 1; });
+    }
+  });
+  return m;
+}
+
+function buildChips(rowId, dict, counts, current, onPick) {
+  var row = document.getElementById(rowId);
+  var html = '<button class="chip" type="button" data-v="all" aria-pressed="' +
+    (current === 'all') + '">全部<span class="n">' + PAGES.length + '</span></button>';
+
+  Object.keys(dict).forEach(function (k) {
+    if (!counts[k]) return;
+    html += '<button class="chip" type="button" data-v="' + k + '" aria-pressed="' +
+      (current === k) + '">' + esc(dict[k]) +
+      '<span class="n">' + counts[k] + '</span></button>';
+  });
+
+  row.querySelectorAll('.chip').forEach(function (el) { el.remove(); });
+  row.insertAdjacentHTML('beforeend', html);
+  row.querySelectorAll('.chip').forEach(function (el) {
+    el.addEventListener('click', function () { onPick(el.getAttribute('data-v')); });
+  });
+}
+
+function renderChips() {
+  buildChips('typeRow', TYPES, countBy('type'), state.type, function (v) {
+    state.type = v; render();
+  });
+  buildChips('topicRow', TOPICS, countBy('topics'), state.topic, function (v) {
+    state.topic = v; render();
+  });
+}
+
+function match(p) {
+  if (state.type !== 'all' && p.type !== state.type) return false;
+  if (state.topic !== 'all' && (p.topics || []).indexOf(state.topic) === -1) return false;
+  return true;
+}
+
+function render() {
+  var list = PAGES.slice().sort(function (a, b) { return (a.order || 99) - (b.order || 99); })
+    .filter(match);
+
+  var grid = document.getElementById('grid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">当前筛选下没有内容，换一个分类试试。</div>';
+  } else {
+    grid.innerHTML = list.map(function (p) {
+      return '<a class="card" href="' + p.file + '">' +
+        '<div class="kind">' + esc(TYPES[p.type] || p.type) + '</div>' +
+        '<h3>' + esc(p.title) + '</h3>' +
+        '<p>' + esc(p.desc) + '</p>' +
+        '<div class="tags">' + (p.tags || []).map(function (t) {
+          return '<span class="tag">' + esc(t) + '</span>';
+        }).join('') + '</div>' +
+        '<div class="go"><span>' + (p.topics || []).map(function (t) {
+          return esc(TOPICS[t] || t);
+        }).join(' · ') + '</span><span class="arrow">→</span></div>' +
+        '</a>';
+    }).join('');
+  }
+
+  document.getElementById('countText').textContent =
+    '共 ' + list.length + ' 篇' + (list.length === PAGES.length ? '' : ' / 全部 ' + PAGES.length + ' 篇');
+
+  document.getElementById('statTotal').textContent = PAGES.length;
+  document.getElementById('statTopic').textContent = Object.keys(countBy('topics')).length;
+
+  renderChips();
+}
+
+render();
+</script>
+</body>
+</html>
